@@ -34,7 +34,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   const pendingOnly = one(sp.pending) === "1";
 
   await ensureClasses(date, date);
-  const [rows, teachers, instruments, students] = await Promise.all([
+  const [rows, teachers, instruments, students, leadsDue] = await Promise.all([
     query<Row>(
       `SELECT c.id, c.schedule_id, TIME_FORMAT(c.start_time, '%H:%i') AS start_time, c.duration_min, c.status, c.notes,
               c.student_id, s.name AS student, i.name AS instrument, c.instrument_id,
@@ -51,7 +51,9 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
     activeTeachers(),
     activeInstruments(),
     activeStudents(),
+    query<{ n: number }>("SELECT COUNT(*) AS n FROM leads WHERE follow_up_on <= ? AND status NOT IN ('enrolled','lost')", [today]),
   ]);
+  const followUps = Number(leadsDue[0]?.n ?? 0);
 
   const counts = { total: rows.length, taken: 0, scheduled: 0, student_absent: 0, cancelled: 0 } as Record<string, number>;
   for (const r of rows) counts[r.status]++;
@@ -90,6 +92,12 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
       </PageHeader>
 
       <Flash msg={one(sp.msg)} err={one(sp.err)} />
+      {followUps > 0 && (
+        <Link href="/enquiries?view=due" className="mb-4 flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">
+          <span>📞 <b>{followUps}</b> enquir{followUps === 1 ? "y needs" : "ies need"} a follow-up today</span>
+          <span className="font-medium">View →</span>
+        </Link>
+      )}
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {[

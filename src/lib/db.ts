@@ -131,6 +131,43 @@ const SCHEMA = [
     INDEX idx_att_date (att_date),
     FOREIGN KEY (teacher_id) REFERENCES teachers(id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS leads (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    phone VARCHAR(30) NULL,
+    email VARCHAR(190) NULL,
+    guardian_name VARCHAR(120) NULL,
+    age VARCHAR(20) NULL,
+    instruments VARCHAR(255) NULL,
+    source ENUM('walk_in','phone','website','instagram','facebook','google','referral','other') NOT NULL DEFAULT 'walk_in',
+    preferred_time VARCHAR(120) NULL,
+    status ENUM('new','contacted','demo_scheduled','demo_done','enrolled','lost') NOT NULL DEFAULT 'new',
+    lost_reason VARCHAR(255) NULL,
+    demo_at DATETIME NULL,
+    follow_up_on DATE NULL,
+    owner_id INT NULL,
+    created_by INT NULL,
+    student_id INT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_leads_status (status),
+    INDEX idx_leads_follow (follow_up_on),
+    INDEX idx_leads_phone (phone),
+    FOREIGN KEY (owner_id) REFERENCES users(id),
+    FOREIGN KEY (created_by) REFERENCES users(id),
+    FOREIGN KEY (student_id) REFERENCES students(id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS lead_notes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    lead_id INT NOT NULL,
+    user_id INT NULL,
+    body TEXT NOT NULL,
+    is_system TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_notes_lead (lead_id),
+    FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 
 const DEFAULT_INSTRUMENTS = ["Guitar", "Keyboard", "Piano", "Drums", "Vocals", "Violin", "Tabla", "Flute", "Ukulele"];

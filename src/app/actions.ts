@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { execute, queryOne } from "@/lib/db";
 import { endSession, requireAdmin, requireUser, startSession } from "@/lib/auth";
 import { addDays, isDate, todayIST } from "@/lib/dates";
+import { LEAD_SOURCES, LEAD_STATUSES, LEAD_STATUS_LABEL } from "@/lib/leads";
 
 function str(fd: FormData, k: string): string {
   const v = fd.get(k);
@@ -414,4 +415,122 @@ export async function markAllPresent(fd: FormData) {
     [date, me.id],
   );
   ok(path, `${r.affectedRows} full-time teacher(s) marked present`);
+}
+
+/* ---------- Enquiries (leads) ---------- */
+
+async function leadFields(fd: FormData) {
+  const instruments = fd.getAll("instruments").map(String).map((s) => s.trim()).filter(Boolean).join(", ");
+  const source = LEAD_SOURCES.includes(str(fd, "source") as never) ? str(fd, "source") : "other";
+  const follow = str(fd, "follow_up_on");
+  const owner = int(fd, "owner_id");
+  return {
+    name: str(fd, "name"),
+    phone: opt(fd, "phone"),
+    email: opt(fd, "email"),
+    guardian_name: opt(fd, "guardian_name"),
+    age: opt(fd, "age"),
+    instruments: instruments || null,
+    source,
+    preferred_time: opt(fd, "preferred_time"),
+    follow_up_on: isDate(follow) ? follow : null,
+    owner_id: owner > 0 ? owner : null,
+  };
+}
+
+async function leadNote(leadId: number, userId: number | null, body: string, system = false) {
+  await execute("INSERT INTO lead_notes (lead_id, user_id, body, is_system) VALUES (?,?,?,?)", [leadId, userId, body, system ? 1 : 0]);
+}
+
+export async function createLead(fd: FormData) {
+  const me = await requireUser();
+  const path = back(fd, "/enquiries");
+  const f = await leadFields(fd);
+  if (!f.name) fail(path, "Name is required");
+  if (!f.phone && !f.email) fail(path, "Add a phone number or email so you can follow up");
+  if (f.phone && str(fd, "allow_duplicate") !== "1") {
+    const digits = f.phone.replace(/\D/g, "").slice(-10);
+    if (digits.length >= 6) {
+      const dupLead = await queryOne<{ id: number; name: string }>(
+        "SELECT id, name FROM leads WHERE RIGHT(REGEXP_REPLACE(phone, '[^0-9]', ''), 10) = ? LIMIT 1", [digits]);
+      const dupStudent = await queryOne<{ id: number; name: string }>(
+        "SELECT id, name FROM students WHERE RIGHT(REGEXP_REPLACE(phone, '[^0-9]', ''), 10) = ? LIMIT 1", [digits]);
+      if (dupLead || dupStudent) {
+        const what = dupLead ? `an enquiry for ${dupLead.name} (#${dupLead.id})` : `student ${dupStudent!.name}`;
+        fail(path, `This phone number already belongs to ${what}. Tick "save anyway" to add it as a separate enquiry.`);
+      }
+    }
+  }
+  const r = await execute(
+    `INSERT INTO leads (name, phone, email, guardian_name, age, instruments, source, preferred_time, follow_up_on, owner_id, created_by)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+    [f.name, f.phone, f.email, f.guardian_name, f.age, f.instruments, f.source, f.preferred_time, f.follow_up_on, f.owner_id ?? me.id, me.id],
+  );
+  const comment = str(fd, "comment");
+  if (comment) await leadNote(r.insertId, me.id, comment);
+  ok(`/enquiries/${r.insertId}`, "Enquiry added");
+}
+
+export async function updateLead(fd: FormData) {
+  await requireUser();
+  const id = int(fd, "id");
+  const path = `/enquiries/${id}`;
+  const f = await leadFields(fd);
+  if (!f.name) fail(path, "Name is required");
+  await execute(
+    `UPDATE leads SET name=?, phone=?, email=?, guardian_name=?, age=?, instruments=?, source=?, preferred_time=?, owner_id=? WHERE id=?`,
+    [f.name, f.phone, f.email, f.guardian_name, f.age, f.instruments, f.source, f.preferred_time, f.owner_id, id],
+  );
+  ok(path, "Enquiry saved");
+}
+
+export async function updateLeadProgress(fd: FormData) {
+  const me = await requireUser();
+  const id = int(fd, "id");
+  const path = back(fd, `/enquiries/${id}`);
+  const lead = await queryOne<{ status: string; follow_up_on: string | null }>("SELECT status, follow_up_on FROM leads WHERE id=?", [id]);
+  if (!lead) fail(path, "Enquiry not found");
+  const status = LEAD_STATUSES.includes(str(fd, "status") as never) ? str(fd, "status") : lead.status;
+  const follow = str(fd, "follow_up_on");
+  const followUp = isDate(follow) ? follow : null;
+  const demoDate = str(fd, "demo_date");
+  const demoTime = str(fd, "demo_time").slice(0, 5);
+  const demoAt = isDate(demoDate) ? `${demoDate} ${validTime(demoTime) ? demoTime : "00:00"}:00` : null;
+  const lostReason = status === "lost" ? opt(fd, "lost_reason") : null;
+  if (status === "lost" && !lostReason) fail(path, "Add a reason when marking an enquiry as lost");
+  await execute("UPDATE leads SET status=?, follow_up_on=?, demo_at=COALESCE(?, demo_at), lost_reason=? WHERE id=?", [
+    status, status === "enrolled" || status === "lost" ? null : followUp, demoAt, lostReason, id,
+  ]);
+  const changes: string[] = [];
+  if (status !== lead.status) changes.push(`Status: ${LEAD_STATUS_LABEL[lead.status]} → ${LEAD_STATUS_LABEL[status]}${lostReason ? ` (${lostReason})` : ""}`);
+  if (demoAt) changes.push(`Demo on ${demoDate}${validTime(demoTime) ? ` at ${demoTime}` : ""}`);
+  if ((followUp ?? null) !== (lead.follow_up_on ?? null) && status !== "enrolled" && status !== "lost") changes.push(followUp ? `Follow-up set for ${followUp}` : "Follow-up cleared");
+  if (changes.length) await leadNote(id, me.id, changes.join(" · "), true);
+  const comment = str(fd, "comment");
+  if (comment) await leadNote(id, me.id, comment);
+  ok(path, "Updated");
+}
+
+export async function addLeadComment(fd: FormData) {
+  const me = await requireUser();
+  const id = int(fd, "id");
+  const body = str(fd, "comment");
+  if (!body) fail(`/enquiries/${id}`, "Write a comment first");
+  await leadNote(id, me.id, body);
+  ok(`/enquiries/${id}#comments`, "Comment added");
+}
+
+export async function convertLead(fd: FormData) {
+  const me = await requireUser();
+  const id = int(fd, "id");
+  const lead = await queryOne<{ name: string; phone: string | null; email: string | null; guardian_name: string | null; student_id: number | null; status: string }>(
+    "SELECT name, phone, email, guardian_name, student_id, status FROM leads WHERE id=?", [id]);
+  if (!lead) fail("/enquiries", "Enquiry not found");
+  if (lead.student_id) redirect(`/students/${lead.student_id}`);
+  const r = await execute("INSERT INTO students (name, phone, guardian_name, email, joined_on, notes) VALUES (?,?,?,?,?,?)", [
+    lead.name, lead.phone, lead.guardian_name, lead.email, todayIST(), `From enquiry #${id}`,
+  ]);
+  await execute("UPDATE leads SET status='enrolled', student_id=?, follow_up_on=NULL WHERE id=?", [r.insertId, id]);
+  await leadNote(id, me.id, `Status: ${LEAD_STATUS_LABEL[lead.status]} → Enrolled · converted to student`, true);
+  ok(`/students/${r.insertId}`, "Student created from the enquiry. Assign their teacher and weekly class below.");
 }

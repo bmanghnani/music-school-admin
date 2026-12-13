@@ -32,3 +32,7 @@ Payments can be partial; each one gets a printable receipt.
 ## Teacher attendance
 
 Teachers are full time or part time. The Teacher attendance page marks each day as Present, Half day, Leave or Absent with optional in/out times, and the monthly report shows the totals next to classes taken.
+
+## Enquiries
+
+Leads from walk-ins, calls and online. Each enquiry records who added it and who handles it, the instruments they're interested in, source, preferred time, a status (New → Contacted → Demo scheduled → Demo done → Enrolled / Lost with reason), a follow-up date, and a timeline of comments with each staff member's name. A duplicate-phone check runs on create, follow-ups due show on the Today page, and "Convert to student" creates the student record. The page also shows this month's enquiries and conversions by source.
