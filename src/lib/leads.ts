@@ -11,3 +11,7 @@ export const LEAD_SOURCES = ["walk_in", "phone", "website", "instagram", "facebo
 export const LEAD_SOURCE_LABEL: Record<string, string> = {
   walk_in: "Walk-in", phone: "Phone call", website: "Website", instagram: "Instagram", facebook: "Facebook", google: "Google", referral: "Referral", other: "Other",
 };
+
+export const DEMO_LEVEL_LABEL: Record<string, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
+export const DEMO_INTEREST_LABEL: Record<string, string> = { hot: "Hot (likely to join)", warm: "Warm (thinking)", cold: "Cold (unlikely)" };
+export const DEMO_OUTCOME_LABEL: Record<string, string> = { attended: "Attended", no_show: "Didn't come" };

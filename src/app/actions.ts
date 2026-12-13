@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { execute, queryOne } from "@/lib/db";
 import { endSession, requireAdmin, requireUser, startSession } from "@/lib/auth";
 import { addDays, isDate, todayIST } from "@/lib/dates";
-import { LEAD_SOURCES, LEAD_STATUSES, LEAD_STATUS_LABEL } from "@/lib/leads";
+import { DEMO_INTEREST_LABEL, DEMO_LEVEL_LABEL, LEAD_SOURCES, LEAD_STATUSES, LEAD_STATUS_LABEL } from "@/lib/leads";
 
 function str(fd: FormData, k: string): string {
   const v = fd.get(k);
@@ -498,12 +498,16 @@ export async function updateLeadProgress(fd: FormData) {
   const demoAt = isDate(demoDate) ? `${demoDate} ${validTime(demoTime) ? demoTime : "00:00"}:00` : null;
   const lostReason = status === "lost" ? opt(fd, "lost_reason") : null;
   if (status === "lost" && !lostReason) fail(path, "Add a reason when marking an enquiry as lost");
-  await execute("UPDATE leads SET status=?, follow_up_on=?, demo_at=COALESCE(?, demo_at), lost_reason=? WHERE id=?", [
-    status, status === "enrolled" || status === "lost" ? null : followUp, demoAt, lostReason, id,
+  const demoTeacher = int(fd, "demo_teacher_id");
+  const prevTeacher = await queryOne<{ demo_teacher_id: number | null }>("SELECT demo_teacher_id FROM leads WHERE id=?", [id]);
+  await execute("UPDATE leads SET status=?, follow_up_on=?, demo_at=COALESCE(?, demo_at), demo_teacher_id=?, lost_reason=? WHERE id=?", [
+    status, status === "enrolled" || status === "lost" ? null : followUp, demoAt, demoTeacher > 0 ? demoTeacher : null, lostReason, id,
   ]);
   const changes: string[] = [];
   if (status !== lead.status) changes.push(`Status: ${LEAD_STATUS_LABEL[lead.status]} → ${LEAD_STATUS_LABEL[status]}${lostReason ? ` (${lostReason})` : ""}`);
-  if (demoAt) changes.push(`Demo on ${demoDate}${validTime(demoTime) ? ` at ${demoTime}` : ""}`);
+  const teacherName = demoTeacher > 0 ? (await queryOne<{ name: string }>("SELECT name FROM teachers WHERE id=?", [demoTeacher]))?.name : null;
+  if (demoAt) changes.push(`Demo on ${demoDate}${validTime(demoTime) ? ` at ${demoTime}` : ""}${teacherName ? ` with ${teacherName}` : ""}`);
+  else if (teacherName && prevTeacher?.demo_teacher_id !== demoTeacher) changes.push(`Demo teacher: ${teacherName}`);
   if ((followUp ?? null) !== (lead.follow_up_on ?? null) && status !== "enrolled" && status !== "lost") changes.push(followUp ? `Follow-up set for ${followUp}` : "Follow-up cleared");
   if (changes.length) await leadNote(id, me.id, changes.join(" · "), true);
   const comment = str(fd, "comment");
@@ -533,4 +537,30 @@ export async function convertLead(fd: FormData) {
   await execute("UPDATE leads SET status='enrolled', student_id=?, follow_up_on=NULL WHERE id=?", [r.insertId, id]);
   await leadNote(id, me.id, `Status: ${LEAD_STATUS_LABEL[lead.status]} → Enrolled · converted to student`, true);
   ok(`/students/${r.insertId}`, "Student created from the enquiry. Assign their teacher and weekly class below.");
+}
+
+export async function saveDemoFeedback(fd: FormData) {
+  const me = await requireUser();
+  const id = int(fd, "id");
+  const path = `/enquiries/${id}`;
+  const lead = await queryOne<{ status: string }>("SELECT status FROM leads WHERE id=?", [id]);
+  if (!lead) fail("/enquiries", "Enquiry not found");
+  const outcome = ["attended", "no_show"].includes(str(fd, "demo_outcome")) ? str(fd, "demo_outcome") : null;
+  if (!outcome) fail(path, "Choose whether they attended the demo");
+  const level = ["beginner", "intermediate", "advanced"].includes(str(fd, "demo_level")) ? str(fd, "demo_level") : null;
+  const interest = ["hot", "warm", "cold"].includes(str(fd, "demo_interest")) ? str(fd, "demo_interest") : null;
+  const teacher = int(fd, "demo_teacher_id");
+  const feedback = opt(fd, "demo_feedback");
+  // Attending moves the enquiry to "Demo done"; a no-show goes back to "Contacted" so it gets rescheduled.
+  const newStatus = lead.status === "enrolled" || lead.status === "lost" ? lead.status : outcome === "attended" ? "demo_done" : "contacted";
+  await execute(
+    `UPDATE leads SET demo_outcome=?, demo_level=?, demo_interest=?, demo_feedback=?, demo_teacher_id=COALESCE(?, demo_teacher_id), status=? WHERE id=?`,
+    [outcome, outcome === "attended" ? level : null, outcome === "attended" ? interest : null, feedback, teacher > 0 ? teacher : null, newStatus, id],
+  );
+  const parts = [outcome === "attended" ? "Demo attended" : "Didn't come for the demo"];
+  if (outcome === "attended" && level) parts.push(`level: ${DEMO_LEVEL_LABEL[level]}`);
+  if (outcome === "attended" && interest) parts.push(`interest: ${DEMO_INTEREST_LABEL[interest]}`);
+  if (newStatus !== lead.status) parts.push(`Status: ${LEAD_STATUS_LABEL[lead.status]} → ${LEAD_STATUS_LABEL[newStatus]}`);
+  await leadNote(id, me.id, parts.join(" · ") + (feedback ? `\nFeedback: ${feedback}` : ""), true);
+  ok(path, "Demo feedback saved");
 }

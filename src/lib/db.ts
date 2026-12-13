@@ -177,6 +177,11 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ["students", "fee_type", "ENUM('monthly','per_class') NOT NULL DEFAULT 'monthly' AFTER joined_on"],
   ["students", "class_fee", "INT NULL AFTER monthly_fee"],
   ["instruments", "class_fee", "INT NULL AFTER default_fee"],
+  ["leads", "demo_teacher_id", "INT NULL AFTER demo_at"],
+  ["leads", "demo_outcome", "ENUM('attended','no_show') NULL AFTER demo_teacher_id"],
+  ["leads", "demo_level", "ENUM('beginner','intermediate','advanced') NULL AFTER demo_outcome"],
+  ["leads", "demo_interest", "ENUM('hot','warm','cold') NULL AFTER demo_level"],
+  ["leads", "demo_feedback", "TEXT NULL AFTER demo_interest"],
   ["teachers", "employment", "ENUM('full_time','part_time') NOT NULL DEFAULT 'part_time' AFTER instruments"],
 ];
 

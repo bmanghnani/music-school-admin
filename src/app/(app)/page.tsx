@@ -34,7 +34,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   const pendingOnly = one(sp.pending) === "1";
 
   await ensureClasses(date, date);
-  const [rows, teachers, instruments, students, leadsDue] = await Promise.all([
+  const [rows, teachers, instruments, students, leadsDue, demos] = await Promise.all([
     query<Row>(
       `SELECT c.id, c.schedule_id, TIME_FORMAT(c.start_time, '%H:%i') AS start_time, c.duration_min, c.status, c.notes,
               c.student_id, s.name AS student, i.name AS instrument, c.instrument_id,
@@ -52,6 +52,12 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
     activeInstruments(),
     activeStudents(),
     query<{ n: number }>("SELECT COUNT(*) AS n FROM leads WHERE follow_up_on <= ? AND status NOT IN ('enrolled','lost')", [today]),
+    query<{ id: number; name: string; t: string; instruments: string | null; teacher: string | null; demo_outcome: string | null }>(
+      `SELECT l.id, l.name, TIME_FORMAT(l.demo_at, '%H:%i') AS t, l.instruments, tt.name AS teacher, l.demo_outcome
+       FROM leads l LEFT JOIN teachers tt ON tt.id = l.demo_teacher_id
+       WHERE DATE(l.demo_at) = ? AND l.status <> 'lost' ORDER BY l.demo_at`,
+      [date],
+    ),
   ]);
   const followUps = Number(leadsDue[0]?.n ?? 0);
 
@@ -113,6 +119,22 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
           </div>
         ))}
       </div>
+
+      {demos.length > 0 && (
+        <div className="mb-5 rounded-xl border border-violet-200 bg-violet-50 p-3">
+          <div className="mb-1.5 text-sm font-semibold text-violet-900">🎯 Demo classes{date === today ? " today" : ""} · {demos.length}</div>
+          <ul className="space-y-1 text-sm">
+            {demos.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center gap-x-2">
+                <span className="w-20 font-medium">{d.t !== "00:00" ? fmtTime(d.t) : "—"}</span>
+                <Link href={`/enquiries/${d.id}`} className="font-medium text-violet-800 hover:underline">{d.name}</Link>
+                <span className="text-slate-600">{d.instruments ?? ""}{d.teacher ? ` · with ${d.teacher}` : " · no teacher yet"}</span>
+                {d.demo_outcome ? <span className="text-xs text-slate-500">({d.demo_outcome === "attended" ? "done" : "didn't come"})</span> : <Link href={`/enquiries/${d.id}`} className="text-xs text-violet-700 underline">add feedback</Link>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <form className="mb-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="date" value={date} />

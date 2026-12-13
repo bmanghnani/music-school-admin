@@ -29,7 +29,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: SP
   if (mine) { where.push("l.owner_id = ?"); params.push(me.id); }
 
   const { from, to } = monthRange(today.slice(0, 7));
-  const [rows, counts, instruments, staff, bySource] = await Promise.all([
+  const [rows, counts, instruments, staff, bySource, demoStats] = await Promise.all([
     query<L>(
       `SELECT l.id, l.name, l.phone, l.instruments, l.source, l.status, l.follow_up_on, o.name AS owner, c.name AS added_by,
               DATE_FORMAT(l.created_at, '%Y-%m-%d') AS created_at,
@@ -46,6 +46,11 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: SP
     query<{ source: string; total: number; enrolled: number }>(
       `SELECT source, COUNT(*) AS total, SUM(status='enrolled') AS enrolled FROM leads
        WHERE DATE(created_at) BETWEEN ? AND ? GROUP BY source ORDER BY total DESC`, [from, to]),
+    query<{ teacher: string; demos: number; no_show: number; enrolled: number }>(
+      `SELECT t.name AS teacher, SUM(l.demo_outcome='attended') AS demos, SUM(l.demo_outcome='no_show') AS no_show,
+              SUM(l.demo_outcome='attended' AND l.status='enrolled') AS enrolled
+       FROM leads l JOIN teachers t ON t.id = l.demo_teacher_id
+       WHERE DATE(l.demo_at) BETWEEN ? AND ? AND l.demo_outcome IS NOT NULL GROUP BY t.id, t.name ORDER BY demos DESC`, [from, to]),
   ]);
   const c = new Map(counts.map((r) => [r.status, Number(r.n)]));
   const open = ["new", "contacted", "demo_scheduled", "demo_done"].reduce((a, s) => a + (c.get(s) ?? 0), 0);
@@ -121,6 +126,23 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: SP
                   <td className="py-1 pr-8 text-right">{Number(r.total)}</td>
                   <td className="py-1 pr-8 text-right">{Number(r.enrolled)}</td>
                   <td className="py-1 text-right">{Math.round((Number(r.enrolled) / Number(r.total)) * 100)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <h3 className="mb-2 mt-5 text-sm font-semibold text-slate-700">Demo classes by teacher</h3>
+        {demoStats.length === 0 ? <p className="text-sm text-slate-500">No demo feedback recorded this month yet.</p> : (
+          <table className="text-sm">
+            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1 pr-8">Teacher</th><th className="py-1 pr-8 text-right">Demos taken</th><th className="py-1 pr-8 text-right">No-shows</th><th className="py-1 pr-8 text-right">Joined</th><th className="py-1 text-right">Conversion</th></tr></thead>
+            <tbody>
+              {demoStats.map((r) => (
+                <tr key={r.teacher}>
+                  <td className="py-1 pr-8">{r.teacher}</td>
+                  <td className="py-1 pr-8 text-right">{Number(r.demos)}</td>
+                  <td className="py-1 pr-8 text-right">{Number(r.no_show)}</td>
+                  <td className="py-1 pr-8 text-right">{Number(r.enrolled)}</td>
+                  <td className="py-1 text-right">{Number(r.demos) ? `${Math.round((Number(r.enrolled) / Number(r.demos)) * 100)}%` : "—"}</td>
                 </tr>
               ))}
             </tbody>
