@@ -181,7 +181,8 @@ export async function addSchedule(fd: FormData) {
       const clash = await queryOne<{ name: string; t: string }>(
         `SELECT st.name, TIME_FORMAT(s.start_time, '%H:%i') AS t FROM schedules s JOIN students st ON st.id = s.student_id
          WHERE s.teacher_id = ? AND s.weekday = ? AND (s.end_date IS NULL OR s.end_date >= ?)
-           AND s.start_time < ADDTIME(?, SEC_TO_TIME(? * 60)) AND ADDTIME(s.start_time, SEC_TO_TIME(s.duration_min * 60)) > ?
+           AND s.start_time < ADDTIME(CAST(? AS TIME), SEC_TO_TIME(? * 60))
+           AND ADDTIME(s.start_time, SEC_TO_TIME(s.duration_min * 60)) > CAST(? AS TIME)
          LIMIT 1`,
         [teacher, d, startDate, time, duration, time],
       );
