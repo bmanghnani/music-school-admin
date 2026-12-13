@@ -94,7 +94,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         <Card title="Fees">
           {f && (
             <div className="mb-3 rounded-lg bg-slate-50 p-3 text-sm">
-              <b>{fmtMonth(month)}:</b> due {rupees(f.due)}, paid {rupees(f.paid)}
+              <b>{fmtMonth(month)}:</b> {f.fee_type === "per_class" ? `per class, ${f.basis}, ` : ""}due {rupees(f.due)}, paid {rupees(f.paid)}
               {f.balance > 0 ? <span className="text-red-600"> · {rupees(f.balance)} pending</span> : <span className="text-emerald-700"> · fully paid</span>}
               {" "}<Link href={`/fees?month=${month}&q=${encodeURIComponent(s.name)}`} className="text-indigo-600">Record payment →</Link>
             </div>

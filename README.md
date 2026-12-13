@@ -22,4 +22,13 @@ Tables are created automatically on first request, along with default instrument
 
 ## Fees
 
-Fee due for a month = the student's own monthly fee if set, otherwise the instrument's default fee (Settings) for each weekly slot. Payments can be partial; each one gets a printable receipt.
+Each student is billed **monthly** or **per class**:
+
+- Monthly: the student's own monthly fee if set, otherwise the instrument's monthly default (Settings) for each weekly slot.
+- Per class: classes marked Taken in the month × the student's per-class rate, else the instrument's per-class fee, else the monthly default ÷ 4.
+
+Payments can be partial; each one gets a printable receipt.
+
+## Teacher attendance
+
+Teachers are full time or part time. The Teacher attendance page marks each day as Present, Half day, Leave or Absent with optional in/out times, and the monthly report shows the totals next to classes taken.

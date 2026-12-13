@@ -13,8 +13,8 @@ export async function GET(req: Request) {
   const month = isMonth(m) ? m : todayIST().slice(0, 7);
   const rows = await monthlyTeacherReport(month);
   const lines = [
-    ["Teacher", "Classes taken", "As substitute", "Hours", "Student absent", "Cancelled", "Not marked"].join(","),
-    ...rows.map((r) => [csv(r.name), r.taken, r.covered, (r.minutes / 60).toFixed(1), r.student_absent, r.cancelled, r.pending].join(",")),
+    ["Teacher", "Classes taken", "As substitute", "Hours", "Student absent", "Cancelled", "Not marked", "Type", "Days present", "Half days", "Leave", "Absent"].join(","),
+    ...rows.map((r) => [csv(r.name), r.taken, r.covered, (r.minutes / 60).toFixed(1), r.student_absent, r.cancelled, r.pending, r.employment === "full_time" ? "Full time" : "Part time", r.present, r.half_day, r.leave, r.absent].join(",")),
   ];
   return new Response("﻿" + lines.join("\n"), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="teacher-report-${month}.csv"` },

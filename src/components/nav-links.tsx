@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/schedule", label: "Weekly schedule" },
   { href: "/students", label: "Students" },
   { href: "/teachers", label: "Teachers" },
+  { href: "/attendance", label: "Teacher attendance" },
   { href: "/reports", label: "Monthly report" },
   { href: "/fees", label: "Fees" },
   { href: "/settings", label: "Settings" },

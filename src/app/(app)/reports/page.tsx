@@ -46,18 +46,26 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
                 <th className="px-4 py-2 text-right">Student absent</th>
                 <th className="px-4 py-2 text-right">Cancelled</th>
                 <th className="px-4 py-2 text-right">Not marked</th>
+                <th className="border-l border-slate-200 px-4 py-2 text-right">Days present</th>
+                <th className="px-4 py-2 text-right">Half days</th>
+                <th className="px-4 py-2 text-right">Leave</th>
+                <th className="px-4 py-2 text-right">Absent</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
                 <tr key={r.id} className={r.id === teacherId ? "bg-indigo-50" : "hover:bg-slate-50"}>
-                  <td className="px-4 py-2"><Link href={`/reports?month=${month}&teacher=${r.id}`} className="font-medium text-indigo-700">{r.name}</Link></td>
+                  <td className="px-4 py-2"><Link href={`/reports?month=${month}&teacher=${r.id}`} className="font-medium text-indigo-700">{r.name}</Link><div className="text-xs text-slate-400">{r.employment === "full_time" ? "Full time" : "Part time"}</div></td>
                   <td className="px-4 py-2 text-right text-base font-semibold">{r.taken}</td>
                   <td className="px-4 py-2 text-right">{r.covered || "—"}</td>
                   <td className="px-4 py-2 text-right">{(r.minutes / 60).toFixed(1)}</td>
                   <td className="px-4 py-2 text-right">{r.student_absent || "—"}</td>
                   <td className="px-4 py-2 text-right">{r.cancelled || "—"}</td>
                   <td className={`px-4 py-2 text-right ${r.pending ? "text-amber-700" : ""}`}>{r.pending || "—"}</td>
+                  <td className="border-l border-slate-200 px-4 py-2 text-right">{r.present || "—"}</td>
+                  <td className="px-4 py-2 text-right">{r.half_day || "—"}</td>
+                  <td className="px-4 py-2 text-right">{r.leave || "—"}</td>
+                  <td className="px-4 py-2 text-right">{r.absent || "—"}</td>
                 </tr>
               ))}
               <tr className="bg-slate-50 font-semibold">
@@ -68,6 +76,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
                 <td className="px-4 py-2 text-right">{tot.absent}</td>
                 <td className="px-4 py-2 text-right">{tot.cancelled}</td>
                 <td className="px-4 py-2 text-right">{tot.pending}</td>
+                <td className="border-l border-slate-200 px-4 py-2" colSpan={4} />
               </tr>
             </tbody>
           </table>

@@ -78,13 +78,16 @@ export async function saveStudent(fd: FormData) {
   const path = back(fd, "/students");
   if (!name) fail(path, "Name is required");
   const joined = opt(fd, "joined_on");
-  const fee = money(fd, "monthly_fee");
-  const vals = [name, opt(fd, "phone"), opt(fd, "guardian_name"), opt(fd, "email"), joined && isDate(joined) ? joined : null, fee, opt(fd, "notes")];
+  const feeType = str(fd, "fee_type") === "per_class" ? "per_class" : "monthly";
+  const vals = [
+    name, opt(fd, "phone"), opt(fd, "guardian_name"), opt(fd, "email"), joined && isDate(joined) ? joined : null,
+    feeType, money(fd, "monthly_fee"), money(fd, "class_fee"), opt(fd, "notes"),
+  ];
   if (id > 0) {
-    await execute("UPDATE students SET name=?, phone=?, guardian_name=?, email=?, joined_on=?, monthly_fee=?, notes=? WHERE id=?", [...vals, id]);
+    await execute("UPDATE students SET name=?, phone=?, guardian_name=?, email=?, joined_on=?, fee_type=?, monthly_fee=?, class_fee=?, notes=? WHERE id=?", [...vals, id]);
     ok(path, "Student saved");
   }
-  const r = await execute("INSERT INTO students (name, phone, guardian_name, email, joined_on, monthly_fee, notes) VALUES (?,?,?,?,?,?,?)", vals);
+  const r = await execute("INSERT INTO students (name, phone, guardian_name, email, joined_on, fee_type, monthly_fee, class_fee, notes) VALUES (?,?,?,?,?,?,?,?,?)", vals);
   ok(`/students/${r.insertId}`, "Student added. Now add their weekly class below.");
 }
 
@@ -110,12 +113,13 @@ export async function saveTeacher(fd: FormData) {
   const name = str(fd, "name");
   const path = back(fd, "/teachers");
   if (!name) fail(path, "Name is required");
-  const vals = [name, opt(fd, "phone"), opt(fd, "email"), opt(fd, "instruments"), opt(fd, "notes")];
+  const employment = str(fd, "employment") === "full_time" ? "full_time" : "part_time";
+  const vals = [name, opt(fd, "phone"), opt(fd, "email"), opt(fd, "instruments"), employment, opt(fd, "notes")];
   if (id > 0) {
-    await execute("UPDATE teachers SET name=?, phone=?, email=?, instruments=?, notes=? WHERE id=?", [...vals, id]);
+    await execute("UPDATE teachers SET name=?, phone=?, email=?, instruments=?, employment=?, notes=? WHERE id=?", [...vals, id]);
     ok(path, "Teacher saved");
   }
-  await execute("INSERT INTO teachers (name, phone, email, instruments, notes) VALUES (?,?,?,?,?)", vals);
+  await execute("INSERT INTO teachers (name, phone, email, instruments, employment, notes) VALUES (?,?,?,?,?,?)", vals);
   ok(path, "Teacher added");
 }
 
@@ -142,13 +146,13 @@ export async function addInstrument(fd: FormData) {
   if (!name) fail("/settings", "Name is required");
   const ex = await queryOne("SELECT id FROM instruments WHERE name=?", [name]);
   if (ex) fail("/settings", "That instrument already exists");
-  await execute("INSERT INTO instruments (name, default_fee) VALUES (?, ?)", [name, money(fd, "default_fee")]);
+  await execute("INSERT INTO instruments (name, default_fee, class_fee) VALUES (?, ?, ?)", [name, money(fd, "default_fee"), money(fd, "class_fee")]);
   ok("/settings", "Instrument added");
 }
 
 export async function setInstrumentFee(fd: FormData) {
   await requireUser();
-  await execute("UPDATE instruments SET default_fee=? WHERE id=?", [money(fd, "default_fee"), int(fd, "id")]);
+  await execute("UPDATE instruments SET default_fee=?, class_fee=? WHERE id=?", [money(fd, "default_fee"), money(fd, "class_fee"), int(fd, "id")]);
   ok("/settings", "Fee updated");
 }
 
@@ -359,4 +363,45 @@ export async function deletePayment(fd: FormData) {
   await requireAdmin();
   await execute("DELETE FROM fee_payments WHERE id=?", [int(fd, "id")]);
   ok(back(fd, "/fees"), "Payment deleted");
+}
+
+/* ---------- Teacher attendance ---------- */
+
+const ATT = ["present", "half_day", "absent", "leave"];
+
+export async function markTeacherAttendance(fd: FormData) {
+  const me = await requireUser();
+  const path = back(fd, "/attendance");
+  const teacher = int(fd, "teacher_id");
+  const date = str(fd, "date");
+  const status = str(fd, "status");
+  if (!(teacher > 0) || !isDate(date)) fail(path, "Invalid teacher or date");
+  if (status === "clear") {
+    await execute("DELETE FROM teacher_attendance WHERE teacher_id=? AND att_date=?", [teacher, date]);
+  } else {
+    if (!ATT.includes(status)) fail(path, "Unknown status");
+    const tin = str(fd, "check_in").slice(0, 5);
+    const tout = str(fd, "check_out").slice(0, 5);
+    const working = status === "present" || status === "half_day";
+    await execute(
+      `INSERT INTO teacher_attendance (teacher_id, att_date, status, check_in, check_out, notes, marked_by) VALUES (?,?,?,?,?,?,?)
+       ON DUPLICATE KEY UPDATE status=VALUES(status), check_in=VALUES(check_in), check_out=VALUES(check_out), notes=VALUES(notes), marked_by=VALUES(marked_by)`,
+      [teacher, date, status, working && validTime(tin) ? tin : null, working && validTime(tout) ? tout : null, opt(fd, "notes"), me.id],
+    );
+  }
+  revalidatePath("/", "layout");
+  redirect(path);
+}
+
+export async function markAllPresent(fd: FormData) {
+  const me = await requireUser();
+  const path = back(fd, "/attendance");
+  const date = str(fd, "date");
+  if (!isDate(date)) fail(path, "Invalid date");
+  const r = await execute(
+    `INSERT IGNORE INTO teacher_attendance (teacher_id, att_date, status, marked_by)
+     SELECT id, ?, 'present', ? FROM teachers WHERE active=1 AND employment='full_time'`,
+    [date, me.id],
+  );
+  ok(path, `${r.affectedRows} full-time teacher(s) marked present`);
 }

@@ -30,7 +30,7 @@ export default async function TeacherPage({ params, searchParams }: { params: Pr
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t.name} sub={<>{t.active ? "Active" : <span className="text-red-600">Inactive</span>}{t.instruments && ` · ${t.instruments}`}{t.phone && ` · ${t.phone}`}</>}>
+      <PageHeader title={t.name} sub={<>{t.employment === "full_time" ? "Full time" : "Part time"} · {t.active ? "Active" : <span className="text-red-600">Inactive</span>}{t.instruments && ` · ${t.instruments}`}{t.phone && ` · ${t.phone}`}</>}>
         <Link href="/teachers" className={btnGhost}>← All teachers</Link>
         <Link href={`/reports?teacher=${id}`} className={btnGhost}>Monthly classes</Link>
         <form action={setTeacherActive}>

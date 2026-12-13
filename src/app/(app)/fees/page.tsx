@@ -66,7 +66,7 @@ export default async function FeesPage({ searchParams }: { searchParams: SP }) {
                     <Link href={`/students/${r.id}`} className="font-medium text-indigo-700">{r.name}</Link>
                     <div className="text-xs text-slate-400">{r.instruments ?? "no weekly class"}{r.slots > 1 && ` · ${r.slots} slots/week`}{r.phone && ` · ${r.phone}`}</div>
                   </td>
-                  <td className="px-4 py-2 text-right">{rupees(r.due)}{r.monthly_fee == null && <div className="text-xs text-slate-400">default</div>}</td>
+                  <td className="px-4 py-2 text-right">{rupees(r.due)}<div className="text-xs text-slate-400">{r.basis}</div></td>
                   <td className="px-4 py-2 text-right">{r.paid ? rupees(r.paid) : "—"}</td>
                   <td className={`px-4 py-2 text-right font-semibold ${r.balance ? "text-red-700" : "text-emerald-700"}`}>{r.balance ? rupees(r.balance) : "Paid"}</td>
                   <td className="px-4 py-2">
@@ -89,7 +89,7 @@ export default async function FeesPage({ searchParams }: { searchParams: SP }) {
           </table>
         </div>
       )}
-      <p className="text-xs text-slate-500">Fee = the student&apos;s own monthly fee if set, otherwise the instrument default (Settings) for each weekly slot. Receipts are on each student&apos;s page.</p>
+      <p className="text-xs text-slate-500">Monthly students: their own monthly fee if set, otherwise the instrument default (Settings) for each weekly slot. Per-class students: classes marked Taken this month × their per-class rate (or the instrument&apos;s per-class fee). Receipts are on each student&apos;s page.</p>
     </div>
   );
 }

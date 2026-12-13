@@ -5,7 +5,7 @@ import { monthRange, todayIST } from "@/lib/dates";
 import { Card, Empty, Flash, PageHeader, one, type SP } from "@/components/ui";
 import { TeacherForm } from "@/components/teacher-form";
 
-type T = { id: number; name: string; phone: string | null; instruments: string | null; active: number; slots: number; taken: number };
+type T = { id: number; name: string; employment: string; phone: string | null; instruments: string | null; active: number; slots: number; taken: number };
 
 export default async function TeachersPage({ searchParams }: { searchParams: SP }) {
   await requireUser();
@@ -14,7 +14,7 @@ export default async function TeachersPage({ searchParams }: { searchParams: SP 
   const today = todayIST();
   const { from, to } = monthRange(today.slice(0, 7));
   const rows = await query<T>(
-    `SELECT t.id, t.name, t.phone, t.instruments, t.active,
+    `SELECT t.id, t.name, t.employment, t.phone, t.instruments, t.active,
        (SELECT COUNT(*) FROM schedules s JOIN students st ON st.id=s.student_id WHERE s.teacher_id=t.id AND st.active=1 AND (s.end_date IS NULL OR s.end_date >= ?)) AS slots,
        (SELECT COUNT(*) FROM classes c WHERE c.actual_teacher_id=t.id AND c.status='taken' AND c.class_date BETWEEN ? AND ?) AS taken
      FROM teachers t WHERE t.active = ? ORDER BY t.name`,
@@ -34,12 +34,13 @@ export default async function TeachersPage({ searchParams }: { searchParams: SP 
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr><th className="px-4 py-2">Name</th><th className="px-4 py-2">Teaches</th><th className="px-4 py-2">Weekly slots</th><th className="px-4 py-2">Taken this month</th><th className="px-4 py-2">Phone</th></tr>
+              <tr><th className="px-4 py-2">Name</th><th className="px-4 py-2">Type</th><th className="px-4 py-2">Teaches</th><th className="px-4 py-2">Weekly slots</th><th className="px-4 py-2">Taken this month</th><th className="px-4 py-2">Phone</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50">
                   <td className="px-4 py-2"><Link href={`/teachers/${r.id}`} className="font-medium text-indigo-700">{r.name}</Link></td>
+                  <td className="px-4 py-2 text-slate-600">{r.employment === "full_time" ? "Full time" : "Part time"}</td>
                   <td className="px-4 py-2 text-slate-600">{r.instruments ?? "—"}</td>
                   <td className="px-4 py-2">{Number(r.slots)}</td>
                   <td className="px-4 py-2">{Number(r.taken)}</td>

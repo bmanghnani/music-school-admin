@@ -117,13 +117,42 @@ const SCHEMA = [
     INDEX idx_fee_month (month, student_id),
     FOREIGN KEY (student_id) REFERENCES students(id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS teacher_attendance (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    teacher_id INT NOT NULL,
+    att_date DATE NOT NULL,
+    status ENUM('present','half_day','absent','leave') NOT NULL,
+    check_in TIME NULL,
+    check_out TIME NULL,
+    notes VARCHAR(255) NULL,
+    marked_by INT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_teacher_day (teacher_id, att_date),
+    INDEX idx_att_date (att_date),
+    FOREIGN KEY (teacher_id) REFERENCES teachers(id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ];
 
 const DEFAULT_INSTRUMENTS = ["Guitar", "Keyboard", "Piano", "Drums", "Vocals", "Violin", "Tabla", "Flute", "Ukulele"];
 
+// Columns added after the first release. Works on both MySQL and MariaDB.
+const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
+  ["students", "fee_type", "ENUM('monthly','per_class') NOT NULL DEFAULT 'monthly' AFTER joined_on"],
+  ["students", "class_fee", "INT NULL AFTER monthly_fee"],
+  ["instruments", "class_fee", "INT NULL AFTER default_fee"],
+  ["teachers", "employment", "ENUM('full_time','part_time') NOT NULL DEFAULT 'part_time' AFTER instruments"],
+];
+
 async function setupSchema() {
   const pool = getPool();
   for (const stmt of SCHEMA) await pool.query(stmt);
+  for (const [table, column, ddl] of ADDED_COLUMNS) {
+    const [rows] = await pool.query<RowDataPacket[]>(
+      "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
+      [table, column],
+    );
+    if (rows.length === 0) await pool.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+  }
   const [inst] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM instruments");
   if (Number(inst[0].n) === 0) {
     await pool.query("INSERT INTO instruments (name, default_fee) VALUES ?", [DEFAULT_INSTRUMENTS.map((n) => [n, 3500])]);
