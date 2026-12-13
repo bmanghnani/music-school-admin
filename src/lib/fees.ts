@@ -52,7 +52,7 @@ export async function feesForMonth(month: string, studentId?: number): Promise<F
        GROUP BY c.student_id
      ) tk ON tk.student_id = s.id
      LEFT JOIN (SELECT student_id, SUM(amount) AS paid FROM fee_payments WHERE month = ? GROUP BY student_id) p ON p.student_id = s.id
-     WHERE (sl.student_id IS NOT NULL OR tk.student_id IS NOT NULL OR p.student_id IS NOT NULL OR (s.active = 1 AND s.monthly_fee IS NOT NULL AND s.fee_type = 'monthly'))
+     WHERE (s.active = 1 OR p.student_id IS NOT NULL OR tk.student_id IS NOT NULL)
        ${studentId ? "AND s.id = ?" : ""}
      ORDER BY s.name`,
     studentId ? [to, from, from, to, month, studentId] : [to, from, from, to, month],

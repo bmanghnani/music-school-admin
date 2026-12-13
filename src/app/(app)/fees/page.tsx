@@ -57,7 +57,7 @@ export default async function FeesPage({ searchParams }: { searchParams: SP }) {
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr><th className="px-4 py-2">Student</th><th className="px-4 py-2 text-right">Fee</th><th className="px-4 py-2 text-right">Paid</th><th className="px-4 py-2 text-right">Balance</th><th className="px-4 py-2">Record payment</th></tr>
+              <tr><th className="px-4 py-2">Student</th><th className="px-4 py-2 text-right">Fee</th><th className="px-4 py-2 text-right">Paid</th><th className="px-4 py-2 text-right">Balance</th><th className="px-4 py-2">Record payment (amount · mode · payment date · ref)</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
@@ -74,13 +74,13 @@ export default async function FeesPage({ searchParams }: { searchParams: SP }) {
                       <input type="hidden" name="student_id" value={r.id} />
                       <input type="hidden" name="month" value={month} />
                       <input type="hidden" name="back" value={here} />
-                      <input name="amount" inputMode="numeric" defaultValue={r.balance || ""} placeholder="₹" className="w-20 rounded-md border border-slate-300 px-2 py-1 text-xs" />
+                      <input name="amount" required inputMode="numeric" defaultValue={r.balance || ""} placeholder="₹ amount" title="Amount received" className="w-20 rounded-md border border-slate-300 px-2 py-1 text-xs" />
                       <select name="mode" className="rounded-md border border-slate-300 px-1 py-1 text-xs">
                         <option value="upi">UPI</option><option value="cash">Cash</option><option value="card">Card</option><option value="bank">Bank</option><option value="other">Other</option>
                       </select>
-                      <input type="date" name="paid_on" defaultValue={today} className="rounded-md border border-slate-300 px-1 py-1 text-xs" />
+                      <input type="date" name="paid_on" required defaultValue={today} max={today} title="Payment date" className="rounded-md border border-slate-300 px-1 py-1 text-xs" />
                       <input name="reference" placeholder="Ref (optional)" className="w-24 rounded-md border border-slate-300 px-2 py-1 text-xs" />
-                      <button className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700">Save</button>
+                      <button className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700">Record</button>
                     </form>
                   </td>
                 </tr>

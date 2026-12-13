@@ -5,8 +5,8 @@ import { query, queryOne } from "@/lib/db";
 import { WEEKDAYS, fmtDate, fmtMonth, fmtTime, todayIST } from "@/lib/dates";
 import { activeInstruments, activeTeachers } from "@/lib/lookups";
 import { feesForMonth, rupees } from "@/lib/fees";
-import { setStudentActive } from "@/app/actions";
-import { Card, Flash, PageHeader, StatusBadge, btnGhost, one, type SP } from "@/components/ui";
+import { recordPayment, setStudentActive } from "@/app/actions";
+import { Card, Field, Flash, PageHeader, StatusBadge, btn, btnGhost, input, one, type SP } from "@/components/ui";
 import { StudentForm, type StudentData } from "@/components/student-form";
 import { ScheduleForm } from "@/components/schedule-form";
 import { SlotActions } from "@/components/slot-actions";
@@ -92,13 +92,28 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           )}
         </Card>
         <Card title="Fees">
+          <div id="payment" />
           {f && (
             <div className="mb-3 rounded-lg bg-slate-50 p-3 text-sm">
               <b>{fmtMonth(month)}:</b> {f.fee_type === "per_class" ? `per class, ${f.basis}, ` : ""}due {rupees(f.due)}, paid {rupees(f.paid)}
-              {f.balance > 0 ? <span className="text-red-600"> · {rupees(f.balance)} pending</span> : <span className="text-emerald-700"> · fully paid</span>}
-              {" "}<Link href={`/fees?month=${month}&q=${encodeURIComponent(s.name)}`} className="text-indigo-600">Record payment →</Link>
+              {f.due === 0 ? <span className="text-slate-500"> · no fee set yet (Settings, or edit this student)</span> : f.balance > 0 ? <span className="text-red-600"> · {rupees(f.balance)} pending</span> : <span className="text-emerald-700"> · fully paid</span>}
             </div>
           )}
+          <form action={recordPayment} className="mb-4 grid gap-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3 sm:grid-cols-3">
+            <input type="hidden" name="student_id" value={id} />
+            <input type="hidden" name="back" value={back} />
+            <div className="text-sm font-semibold text-emerald-900 sm:col-span-3">Record a payment</div>
+            <Field label="Amount ₹"><input name="amount" required inputMode="numeric" defaultValue={f && f.balance > 0 ? f.balance : ""} placeholder="e.g. 3500" className={input} /></Field>
+            <Field label="Payment date"><input type="date" name="paid_on" required defaultValue={today} max={today} className={input} /></Field>
+            <Field label="Fee for month"><input type="month" name="month" required defaultValue={month} className={input} /></Field>
+            <Field label="Mode">
+              <select name="mode" className={input}>
+                <option value="upi">UPI</option><option value="cash">Cash</option><option value="card">Card</option><option value="bank">Bank transfer</option><option value="other">Other</option>
+              </select>
+            </Field>
+            <Field label="Reference (optional)"><input name="reference" placeholder="UPI ref / cheque no." className={input} /></Field>
+            <div className="flex items-end"><button className={`${btn} w-full bg-emerald-600 hover:bg-emerald-700`}>Record payment</button></div>
+          </form>
           {payments.length === 0 ? <p className="text-sm text-slate-500">No payments recorded.</p> : (
             <ul className="divide-y divide-slate-100 text-sm">
               {payments.map((p) => (

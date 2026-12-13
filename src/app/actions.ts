@@ -25,13 +25,14 @@ function back(fd: FormData, fallback: string): string {
   const r = str(fd, "back");
   return r.startsWith("/") && !r.startsWith("//") ? r : fallback;
 }
-function withMsg(path: string, key: "msg" | "err", text: string) {
+function withMsg(fullPath: string, key: "msg" | "err", text: string) {
+  const [path, hash] = fullPath.split("#");
   const [p, q] = path.split("?");
   const sp = new URLSearchParams(q);
   sp.delete("msg");
   sp.delete("err");
   sp.set(key, text);
-  return `${p}?${sp.toString()}`;
+  return `${p}?${sp.toString()}${hash ? `#${hash}` : ""}`;
 }
 function fail(path: string, text: string): never {
   redirect(withMsg(path, "err", text));
