@@ -1,9 +1,11 @@
 import { saveStudent } from "@/app/actions";
 import { Field, btn, input } from "./ui";
+import { ClassFields } from "./schedule-form";
+import type { Opt } from "@/lib/lookups";
 
 export type StudentData = { id?: number; name?: string; phone?: string | null; guardian_name?: string | null; email?: string | null; joined_on?: string | null; fee_type?: string; monthly_fee?: number | null; class_fee?: number | null; notes?: string | null };
 
-export function StudentForm({ s = {}, back, submit = "Save" }: { s?: StudentData; back: string; submit?: string }) {
+export function StudentForm({ s = {}, back, submit = "Save", assign }: { s?: StudentData; back: string; submit?: string; assign?: { teachers: Opt[]; instruments: Opt[]; today: string } }) {
   return (
     <form action={saveStudent} className="grid gap-3 sm:grid-cols-3">
       <input type="hidden" name="id" value={s.id ?? ""} />
@@ -22,7 +24,15 @@ export function StudentForm({ s = {}, back, submit = "Save" }: { s?: StudentData
       <Field label="Monthly fee ₹ (blank = instrument default)"><input name="monthly_fee" inputMode="numeric" defaultValue={s.monthly_fee ?? ""} placeholder="e.g. 3500" className={input} /></Field>
       <Field label="Per-class fee ₹ (blank = instrument default)"><input name="class_fee" inputMode="numeric" defaultValue={s.class_fee ?? ""} placeholder="e.g. 900" className={input} /></Field>
       <Field label="Notes" className="sm:col-span-2"><input name="notes" defaultValue={s.notes ?? ""} className={input} /></Field>
-      <div className="flex items-end justify-end"><button className={btn}>{submit}</button></div>
+      {assign && (
+        <>
+          <div className="mt-2 border-t border-slate-100 pt-3 text-sm font-semibold text-slate-700 sm:col-span-3">
+            Weekly class and teacher <span className="font-normal text-slate-400">(optional, you can also add it later)</span>
+          </div>
+          <ClassFields teachers={assign.teachers} instruments={assign.instruments} today={assign.today} required={false} />
+        </>
+      )}
+      <div className={`flex items-end justify-end ${assign ? "sm:col-span-3" : ""}`}><button className={btn}>{submit}</button></div>
     </form>
   );
 }

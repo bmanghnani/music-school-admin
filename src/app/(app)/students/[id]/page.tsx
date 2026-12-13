@@ -56,7 +56,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
       </PageHeader>
       <Flash msg={one(sp.msg)} err={one(sp.err)} />
 
-      <Card title="Weekly classes">
+      <Card title="Weekly classes and teacher">
         {slots.length === 0 ? (
           <p className="mb-3 text-sm text-amber-700">No weekly class yet. Add one below.</p>
         ) : (
@@ -71,8 +71,8 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           </div>
         )}
         {s.active ? (
-          <details open={slots.length === 0}>
-            <summary className="cursor-pointer text-sm font-medium text-indigo-700">+ Add weekly class</summary>
+          <details open={slots.length === 0} id="add-class">
+            <summary className="cursor-pointer text-sm font-medium text-indigo-700">{slots.length === 0 ? "Assign teacher and weekly class" : "+ Add weekly class"}</summary>
             <div className="mt-3"><ScheduleForm back={back} fixedStudent={id} teachers={teachers} instruments={instruments} today={today} /></div>
           </details>
         ) : null}

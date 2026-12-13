@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { todayIST } from "@/lib/dates";
+import { activeInstruments, activeTeachers } from "@/lib/lookups";
 import { Card, Empty, Flash, PageHeader, btnGhost, input, one, type SP } from "@/components/ui";
 import { StudentForm } from "@/components/student-form";
 
@@ -16,6 +17,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   const where = [showInactive ? "s.active = 0" : "s.active = 1"];
   const params: string[] = [today];
   if (q) { where.push("(s.name LIKE ? OR s.phone LIKE ? OR s.guardian_name LIKE ?)"); params.push(`%${q}%`, `%${q}%`, `%${q}%`); }
+  const [teachers, instruments] = await Promise.all([activeTeachers(), activeInstruments()]);
   const rows = await query<S>(
     `SELECT s.id, s.name, s.phone, s.guardian_name, s.active,
             GROUP_CONCAT(DISTINCT i.name ORDER BY i.name SEPARATOR ', ') AS instruments,
@@ -36,7 +38,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
       <Flash msg={one(sp.msg)} err={one(sp.err)} />
       <details className="mb-5">
         <summary className="cursor-pointer text-sm font-medium text-indigo-700">+ Add a student</summary>
-        <Card className="mt-3"><StudentForm back="/students" submit="Add student" /></Card>
+        <Card className="mt-3"><StudentForm back="/students" submit="Add student" assign={{ teachers, instruments, today }} /></Card>
       </details>
       <form className="mb-4 flex flex-wrap gap-2">
         <input name="q" defaultValue={q} placeholder="Search name, phone or parent" className={`${input} max-w-xs`} />
@@ -58,7 +60,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
               {rows.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50">
                   <td className="px-4 py-2"><Link href={`/students/${r.id}`} className="font-medium text-indigo-700">{r.name}</Link>{r.guardian_name && <div className="text-xs text-slate-400">{r.guardian_name}</div>}</td>
-                  <td className="px-4 py-2">{r.instruments ?? <span className="text-amber-600">No class yet</span>}</td>
+                  <td className="px-4 py-2">{r.instruments ?? <Link href={`/students/${r.id}#add-class`} className="font-medium text-amber-700 hover:underline">No class yet · Assign teacher →</Link>}</td>
                   <td className="px-4 py-2 text-slate-600">{r.teachers ?? "—"}</td>
                   <td className="px-4 py-2">{Number(r.slots)}</td>
                   <td className="px-4 py-2 text-slate-600">{r.phone ?? "—"}</td>

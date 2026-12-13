@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { ensureClasses } from "@/lib/classes";
 import { addDays, fmtDate, fmtTime, isDate, todayIST } from "@/lib/dates";
-import { activeInstruments, activeStudents, activeTeachers } from "@/lib/lookups";
+import { activeInstruments, activeStudents, activeTeachers, teacherLabel } from "@/lib/lookups";
 import { addOneOffClass, deleteClass, markClass } from "../actions";
 import { Card, Empty, Field, Flash, PageHeader, StatusBadge, btn, btnGhost, btnSmall, input, one, type SP } from "@/components/ui";
 
@@ -164,7 +164,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
             <Field label="Teacher">
               <select name="teacher_id" required className={input} defaultValue="">
                 <option value="" disabled>Choose…</option>
-                {teachers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {teachers.map((s) => <option key={s.id} value={s.id}>{teacherLabel(s)}</option>)}
               </select>
             </Field>
             <Field label="Date"><input type="date" name="class_date" defaultValue={date} required className={input} /></Field>

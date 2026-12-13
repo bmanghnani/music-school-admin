@@ -1,7 +1,42 @@
 import { addSchedule } from "@/app/actions";
 import { Field, btn, input } from "./ui";
 import { WEEKDAYS_SHORT } from "@/lib/dates";
-import type { Opt } from "@/lib/lookups";
+import { teacherLabel, type Opt } from "@/lib/lookups";
+
+export function ClassFields({ teachers, instruments, today, required = true }: { teachers: Opt[]; instruments: Opt[]; today: string; required?: boolean }) {
+  return (
+    <>
+      <Field label="Instrument">
+        <select name="instrument_id" required={required} defaultValue="" className={input}>
+          <option value="" disabled={required}>{required ? "Choose…" : "— none yet —"}</option>
+          {instruments.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </Field>
+      <Field label="Teacher">
+        <select name="teacher_id" required={required} defaultValue="" className={input}>
+          <option value="" disabled={required}>{required ? "Choose…" : "— assign later —"}</option>
+          {teachers.map((s) => <option key={s.id} value={s.id}>{teacherLabel(s)}</option>)}
+        </select>
+      </Field>
+      <Field label="Start time"><input type="time" name="start_time" required={required} className={input} /></Field>
+      <div className="sm:col-span-3">
+        <div className="mb-1 text-sm font-medium text-slate-600">Days of the week</div>
+        <div className="flex flex-wrap gap-2">
+          {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+            <label key={d} className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
+              <input type="checkbox" name="weekday" value={d} className="accent-indigo-600" /> {WEEKDAYS_SHORT[d]}
+            </label>
+          ))}
+        </div>
+      </div>
+      <Field label="Duration (min)"><input type="number" name="duration_min" defaultValue={60} min={15} max={240} className={input} /></Field>
+      <Field label="Starts from"><input type="date" name="start_date" defaultValue={today} className={input} /></Field>
+      <label className="flex items-center gap-2 text-sm text-slate-600">
+        <input type="checkbox" name="allow_overlap" value="1" /> Allow overlap (group class)
+      </label>
+    </>
+  );
+}
 
 export function ScheduleForm({
   back,
@@ -31,34 +66,7 @@ export function ScheduleForm({
           </select>
         </Field>
       )}
-      <Field label="Instrument">
-        <select name="instrument_id" required defaultValue="" className={input}>
-          <option value="" disabled>Choose…</option>
-          {instruments.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-      </Field>
-      <Field label="Teacher">
-        <select name="teacher_id" required defaultValue="" className={input}>
-          <option value="" disabled>Choose…</option>
-          {teachers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-      </Field>
-      <div className="sm:col-span-3">
-        <div className="mb-1 text-sm font-medium text-slate-600">Days of the week</div>
-        <div className="flex flex-wrap gap-2">
-          {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-            <label key={d} className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
-              <input type="checkbox" name="weekday" value={d} className="accent-indigo-600" /> {WEEKDAYS_SHORT[d]}
-            </label>
-          ))}
-        </div>
-      </div>
-      <Field label="Start time"><input type="time" name="start_time" required className={input} /></Field>
-      <Field label="Duration (min)"><input type="number" name="duration_min" defaultValue={60} min={15} max={240} className={input} /></Field>
-      <Field label="Starts from"><input type="date" name="start_date" defaultValue={today} className={input} /></Field>
-      <label className="flex items-center gap-2 text-sm text-slate-600 sm:col-span-2">
-        <input type="checkbox" name="allow_overlap" value="1" /> Allow overlap with the teacher&apos;s other classes (group class)
-      </label>
+      <ClassFields teachers={teachers} instruments={instruments} today={today} />
       <div className="flex items-end justify-end"><button className={btn}>Add weekly slot</button></div>
     </form>
   );

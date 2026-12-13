@@ -88,7 +88,12 @@ export async function saveStudent(fd: FormData) {
     ok(path, "Student saved");
   }
   const r = await execute("INSERT INTO students (name, phone, guardian_name, email, joined_on, fee_type, monthly_fee, class_fee, notes) VALUES (?,?,?,?,?,?,?,?,?)", vals);
-  ok(`/students/${r.insertId}`, "Student added. Now add their weekly class below.");
+  const studentPath = `/students/${r.insertId}`;
+  if (int(fd, "teacher_id") > 0) {
+    const n = await createSlots(fd, r.insertId, studentPath);
+    ok(studentPath, `Student added with ${n} weekly class${n > 1 ? "es" : ""}`);
+  }
+  ok(studentPath, "Student added. Now add their weekly class below.");
 }
 
 export async function setStudentActive(fd: FormData) {
@@ -167,7 +172,12 @@ export async function setInstrumentActive(fd: FormData) {
 export async function addSchedule(fd: FormData) {
   await requireUser();
   const path = back(fd, "/schedule");
-  const student = int(fd, "student_id");
+  const n = await createSlots(fd, int(fd, "student_id"), path);
+  ok(path, n > 1 ? `${n} weekly slots added` : "Weekly slot added");
+}
+
+/** Creates weekly slots from the class fields of a form. Redirects with an error if they're invalid. */
+async function createSlots(fd: FormData, student: number, path: string): Promise<number> {
   const teacher = int(fd, "teacher_id");
   const instrument = int(fd, "instrument_id");
   const time = str(fd, "start_time").slice(0, 5);
@@ -184,14 +194,14 @@ export async function addSchedule(fd: FormData) {
     for (const d of days) {
       const clash = await queryOne<{ name: string; t: string }>(
         `SELECT st.name, TIME_FORMAT(s.start_time, '%H:%i') AS t FROM schedules s JOIN students st ON st.id = s.student_id
-         WHERE s.teacher_id = ? AND s.weekday = ? AND (s.end_date IS NULL OR s.end_date >= ?)
+         WHERE s.teacher_id = ? AND s.weekday = ? AND (s.end_date IS NULL OR s.end_date >= ?) AND st.active = 1
            AND s.start_time < ADDTIME(CAST(? AS TIME), SEC_TO_TIME(? * 60))
            AND ADDTIME(s.start_time, SEC_TO_TIME(s.duration_min * 60)) > CAST(? AS TIME)
          LIMIT 1`,
         [teacher, d, startDate, time, duration, time],
       );
       if (clash) {
-        fail(path, `This teacher already has ${clash.name} at ${clash.t} on that day. Tick "allow overlap" if that's intended (for example a group class).`);
+        fail(path, `This teacher already has ${clash.name} at ${clash.t} on that day. Pick another teacher or time, or tick "allow overlap" for a group class.`);
       }
     }
   }
@@ -201,7 +211,7 @@ export async function addSchedule(fd: FormData) {
       [student, teacher, instrument, d, time, duration, startDate],
     );
   }
-  ok(path, days.length > 1 ? `${days.length} weekly slots added` : "Weekly slot added");
+  return days.length;
 }
 
 export async function endSchedule(fd: FormData) {
