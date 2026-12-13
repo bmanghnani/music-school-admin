@@ -20,7 +20,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
       <PageHeader title="Settings"><Link href="/account" className="text-sm text-indigo-600">Change my password</Link></PageHeader>
       <Flash msg={one(sp.msg)} err={one(sp.err)} />
 
-      <Card title="Instruments and default fees">
+      <Card title="Instruments / courses and default fees">
         <p className="mb-3 text-sm text-slate-500"><b>Monthly</b> is for one class a week (about 4 classes a month); a student with two weekly slots is charged twice this unless their own fee is set. <b>Per class</b> is used for students on per-class billing; if left blank it is the monthly fee ÷ 4. Each student&apos;s fee type and own rates are set on their page.</p>
         <div className="divide-y divide-slate-100">
           {instruments.map((i) => (
@@ -43,7 +43,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
           ))}
         </div>
         <form action={addInstrument} className="mt-3 flex flex-wrap items-end gap-2">
-          <Field label="New instrument"><input name="name" required className={input} /></Field>
+          <Field label="New instrument or course"><input name="name" required className={input} /></Field>
           <Field label="Monthly fee ₹"><input name="default_fee" inputMode="numeric" className={input} /></Field>
           <Field label="Per-class fee ₹"><input name="class_fee" inputMode="numeric" className={input} /></Field>
           <button className={btn}>Add</button>

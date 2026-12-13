@@ -195,6 +195,14 @@ async function setupSchema() {
     );
     if (rows.length === 0) await pool.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
   }
+  // One-off data changes, each applied once (tracked in app_meta).
+  await pool.query("CREATE TABLE IF NOT EXISTS app_meta (k VARCHAR(64) PRIMARY KEY, v VARCHAR(255) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  const [done] = await pool.query<RowDataPacket[]>("SELECT k FROM app_meta");
+  const applied = new Set(done.map((r) => r.k as string));
+  if (!applied.has("add_diploma_subjects")) {
+    await pool.query("INSERT IGNORE INTO instruments (name) VALUES ('Diploma'), ('Part Time Diploma')");
+    await pool.query("INSERT INTO app_meta (k) VALUES ('add_diploma_subjects')");
+  }
   const [inst] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM instruments");
   if (Number(inst[0].n) === 0) {
     await pool.query("INSERT INTO instruments (name, default_fee) VALUES ?", [DEFAULT_INSTRUMENTS.map((n) => [n, 3500])]);

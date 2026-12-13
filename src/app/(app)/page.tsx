@@ -144,7 +144,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
             {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </Field>
-        <Field label="Instrument">
+        <Field label="Instrument / course">
           <select name="instrument" defaultValue={instF || ""} className={input}>
             <option value="">All instruments</option>
             {instruments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -185,7 +185,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
                 {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </Field>
-            <Field label="Instrument">
+            <Field label="Instrument / course">
               <select name="instrument_id" required className={input} defaultValue="">
                 <option value="" disabled>Choose…</option>
                 {instruments.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

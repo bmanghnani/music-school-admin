@@ -6,7 +6,7 @@ import { teacherLabel, type Opt } from "@/lib/lookups";
 export function ClassFields({ teachers, instruments, today, required = true }: { teachers: Opt[]; instruments: Opt[]; today: string; required?: boolean }) {
   return (
     <>
-      <Field label="Instrument">
+      <Field label="Instrument / course">
         <select name="instrument_id" required={required} defaultValue="" className={input}>
           <option value="" disabled={required}>{required ? "Choose…" : "— none yet —"}</option>
           {instruments.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
