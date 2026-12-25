@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { addMonths, fmtDate, fmtMonth, fmtTime, isMonth, todayIST } from "@/lib/dates";
 import { monthlyTeacherReport, teacherClasses } from "@/lib/report";
-import { Card, Empty, PageHeader, StatusBadge, btnGhost, input, one, type SP } from "@/components/ui";
+import { Card, Empty, PageHeader, StatusBadge, btnGhost, input, one, tableWrap, type SP } from "@/components/ui";
 
 export default async function ReportsPage({ searchParams }: { searchParams: SP }) {
   await requireUser();
@@ -35,47 +35,47 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
       )}
 
       {rows.length === 0 ? <Empty>No teachers yet.</Empty> : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className={tableWrap}>
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+            <thead className="border-b border-slate-200 bg-cream text-left text-slate-500">
               <tr>
-                <th className="px-4 py-2">Teacher</th>
-                <th className="px-4 py-2 text-right">Classes taken</th>
-                <th className="px-4 py-2 text-right">Of which as substitute</th>
-                <th className="px-4 py-2 text-right">Hours</th>
-                <th className="px-4 py-2 text-right">Student absent</th>
-                <th className="px-4 py-2 text-right">Cancelled</th>
-                <th className="px-4 py-2 text-right">Not marked</th>
+                <th className="px-4 py-3">Teacher</th>
+                <th className="px-4 py-3 text-right">Classes taken</th>
+                <th className="px-4 py-3 text-right">Of which as substitute</th>
+                <th className="px-4 py-3 text-right">Hours</th>
+                <th className="px-4 py-3 text-right">Student absent</th>
+                <th className="px-4 py-3 text-right">Cancelled</th>
+                <th className="px-4 py-3 text-right">Not marked</th>
                 <th className="border-l border-slate-200 px-4 py-2 text-right">Days present</th>
-                <th className="px-4 py-2 text-right">Half days</th>
-                <th className="px-4 py-2 text-right">Leave</th>
-                <th className="px-4 py-2 text-right">Absent</th>
+                <th className="px-4 py-3 text-right">Half days</th>
+                <th className="px-4 py-3 text-right">Leave</th>
+                <th className="px-4 py-3 text-right">Absent</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
                 <tr key={r.id} className={r.id === teacherId ? "bg-indigo-50" : "hover:bg-slate-50"}>
-                  <td className="px-4 py-2"><Link href={`/reports?month=${month}&teacher=${r.id}`} className="font-medium text-indigo-700">{r.name}</Link><div className="text-xs text-slate-400">{r.employment === "full_time" ? "Full time" : "Part time"}</div></td>
-                  <td className="px-4 py-2 text-right text-base font-semibold">{r.taken}</td>
-                  <td className="px-4 py-2 text-right">{r.covered || "—"}</td>
-                  <td className="px-4 py-2 text-right">{(r.minutes / 60).toFixed(1)}</td>
-                  <td className="px-4 py-2 text-right">{r.student_absent || "—"}</td>
-                  <td className="px-4 py-2 text-right">{r.cancelled || "—"}</td>
+                  <td className="px-4 py-3"><Link href={`/reports?month=${month}&teacher=${r.id}`} className="font-medium text-indigo-700">{r.name}</Link><div className="text-xs text-slate-400">{r.employment === "full_time" ? "Full time" : "Part time"}</div></td>
+                  <td className="px-4 py-3 text-right text-base font-semibold">{r.taken}</td>
+                  <td className="px-4 py-3 text-right">{r.covered || "—"}</td>
+                  <td className="px-4 py-3 text-right">{(r.minutes / 60).toFixed(1)}</td>
+                  <td className="px-4 py-3 text-right">{r.student_absent || "—"}</td>
+                  <td className="px-4 py-3 text-right">{r.cancelled || "—"}</td>
                   <td className={`px-4 py-2 text-right ${r.pending ? "text-amber-700" : ""}`}>{r.pending || "—"}</td>
                   <td className="border-l border-slate-200 px-4 py-2 text-right">{r.present || "—"}</td>
-                  <td className="px-4 py-2 text-right">{r.half_day || "—"}</td>
-                  <td className="px-4 py-2 text-right">{r.leave || "—"}</td>
-                  <td className="px-4 py-2 text-right">{r.absent || "—"}</td>
+                  <td className="px-4 py-3 text-right">{r.half_day || "—"}</td>
+                  <td className="px-4 py-3 text-right">{r.leave || "—"}</td>
+                  <td className="px-4 py-3 text-right">{r.absent || "—"}</td>
                 </tr>
               ))}
               <tr className="bg-slate-50 font-semibold">
-                <td className="px-4 py-2">Total</td>
-                <td className="px-4 py-2 text-right">{tot.taken}</td>
-                <td className="px-4 py-2" />
-                <td className="px-4 py-2 text-right">{(tot.minutes / 60).toFixed(1)}</td>
-                <td className="px-4 py-2 text-right">{tot.absent}</td>
-                <td className="px-4 py-2 text-right">{tot.cancelled}</td>
-                <td className="px-4 py-2 text-right">{tot.pending}</td>
+                <td className="px-4 py-3">Total</td>
+                <td className="px-4 py-3 text-right">{tot.taken}</td>
+                <td className="px-4 py-3" />
+                <td className="px-4 py-3 text-right">{(tot.minutes / 60).toFixed(1)}</td>
+                <td className="px-4 py-3 text-right">{tot.absent}</td>
+                <td className="px-4 py-3 text-right">{tot.cancelled}</td>
+                <td className="px-4 py-3 text-right">{tot.pending}</td>
                 <td className="border-l border-slate-200 px-4 py-2" colSpan={4} />
               </tr>
             </tbody>

@@ -1,5 +1,87 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/*
+ * Warm "studio" palette. The app's markup uses slate (neutrals) and indigo (primary);
+ * remapping them here restyles every page consistently.
+ */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-slate-50: #f7f2ea;
+  --color-slate-100: #f1eadf;
+  --color-slate-200: #e7dfd3;
+  --color-slate-300: #d9cfc1;
+  --color-slate-400: #a99d90;
+  --color-slate-500: #857a6f;
+  --color-slate-600: #625850;
+  --color-slate-700: #463e38;
+  --color-slate-800: #332c28;
+  --color-slate-900: #2a2320;
+
+  --color-indigo-50: #edf3fa;
+  --color-indigo-100: #dbe7f5;
+  --color-indigo-200: #b9d0ec;
+  --color-indigo-500: #3f7cc0;
+  --color-indigo-600: #2a2320;
+  --color-indigo-700: #2f6aa8;
+  --color-indigo-800: #255a90;
+
+  --color-cream: #f6f0e7;
+  --color-paper: #fcfaf6;
+  --color-ink: #2a2320;
+  --color-ember: #e2553a;
+  --color-sky: #3f7cc0;
+}
 
 body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  letter-spacing: -0.005em;
 }
+
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
+/* Small uppercase mono labels used for section titles and table headers. */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-slate-500);
+}
+
+thead th {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  font-size: 10.5px !important;
+  text-transform: uppercase;
+}
+
+input, select, textarea {
+  font-family: inherit;
+}
+
+/* "+ Add …" disclosure toggles look like ghost pill buttons. */
+details > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-slate-200);
+  background: white;
+  border-radius: 9999px;
+  padding: 0.45rem 1rem;
+  font-weight: 600;
+  color: var(--color-ink) !important;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary:hover { background: var(--color-slate-50); }
+details[open] > summary { background: var(--color-ink); color: white !important; border-color: var(--color-ink); }

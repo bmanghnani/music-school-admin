@@ -45,7 +45,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
 
   return (
     <div className="space-y-5">
-      <PageHeader title={s.name} sub={<>{s.active ? "Active student" : <span className="text-red-600">Inactive</span>}{s.phone && ` · ${s.phone}`}{s.guardian_name && ` · Parent: ${s.guardian_name}`}</>}>
+      <PageHeader large title={s.name} sub={<>{s.active ? "Active student" : <span className="text-red-600">Inactive</span>}{s.phone && ` · ${s.phone}`}{s.guardian_name && ` · Parent: ${s.guardian_name}`}</>}>
         <Link href="/students" className={btnGhost}>← All students</Link>
         <form action={setStudentActive}>
           <input type="hidden" name="id" value={id} />

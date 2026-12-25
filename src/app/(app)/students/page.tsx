@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { todayIST } from "@/lib/dates";
 import { activeInstruments, activeTeachers } from "@/lib/lookups";
-import { Card, Empty, Flash, PageHeader, btnGhost, input, one, type SP } from "@/components/ui";
+import { Avatar, Card, Empty, Flash, PageHeader, btnGhost, input, one, tableWrap, type SP } from "@/components/ui";
 import { StudentForm } from "@/components/student-form";
 
 type S = { id: number; name: string; phone: string | null; guardian_name: string | null; active: number; instruments: string | null; teachers: string | null; slots: number };
@@ -51,19 +51,19 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
       {rows.length === 0 ? (
         <Empty>No students found.</Empty>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className={tableWrap}>
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr><th className="px-4 py-2">Name</th><th className="px-4 py-2">Instrument(s)</th><th className="px-4 py-2">Teacher(s)</th><th className="px-4 py-2">Weekly classes</th><th className="px-4 py-2">Phone</th></tr>
+            <thead className="border-b border-slate-200 bg-cream text-left text-slate-500">
+              <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Instrument(s)</th><th className="px-4 py-3">Teacher(s)</th><th className="px-4 py-3">Weekly classes</th><th className="px-4 py-3">Phone</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-2"><Link href={`/students/${r.id}`} className="font-medium text-indigo-700">{r.name}</Link>{r.guardian_name && <div className="text-xs text-slate-400">{r.guardian_name}</div>}</td>
-                  <td className="px-4 py-2">{r.instruments ?? <Link href={`/students/${r.id}#add-class`} className="font-medium text-amber-700 hover:underline">No class yet · Assign teacher →</Link>}</td>
-                  <td className="px-4 py-2 text-slate-600">{r.teachers ?? "—"}</td>
-                  <td className="px-4 py-2">{Number(r.slots)}</td>
-                  <td className="px-4 py-2 text-slate-600">{r.phone ?? "—"}</td>
+                  <td className="px-4 py-3"><Link href={`/students/${r.id}`} className="flex items-center gap-3"><Avatar name={r.name} tone="ember" /><span><span className="block font-semibold text-ink">{r.name}</span>{r.guardian_name && <span className="block text-xs text-slate-400">{r.guardian_name}</span>}</span></Link></td>
+                  <td className="px-4 py-3">{r.instruments ?? <Link href={`/students/${r.id}#add-class`} className="font-medium text-amber-700 hover:underline">No class yet · Assign teacher →</Link>}</td>
+                  <td className="px-4 py-3 text-slate-600">{r.teachers ?? "—"}</td>
+                  <td className="px-4 py-3">{Number(r.slots)}</td>
+                  <td className="px-4 py-3 text-slate-600">{r.phone ?? "—"}</td>
                 </tr>
               ))}
             </tbody>

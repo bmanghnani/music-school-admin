@@ -49,6 +49,7 @@ export default async function EnquiryPage({ params, searchParams }: { params: Pr
   return (
     <div className="space-y-5">
       <PageHeader
+        large
         title={l.name}
         sub={
           <span className="flex flex-wrap items-center gap-2">

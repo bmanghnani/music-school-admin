@@ -78,7 +78,7 @@ function Section({ title, rows, date, back }: { title: string; rows: Row[]; date
   return (
     <div>
       <h2 className="mb-2 font-semibold text-slate-700">{title} <span className="text-sm font-normal text-slate-400">· {rows.length}</span></h2>
-      <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+      <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
         {rows.map((r) => (
           <form key={r.id} action={markTeacherAttendance} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
             <input type="hidden" name="teacher_id" value={r.id} />

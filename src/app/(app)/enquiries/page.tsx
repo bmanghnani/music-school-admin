@@ -4,7 +4,7 @@ import { query } from "@/lib/db";
 import { fmtDate, fmtMonth, monthRange, todayIST } from "@/lib/dates";
 import { activeInstruments } from "@/lib/lookups";
 import { LEAD_SOURCE_LABEL, LEAD_STATUSES, LEAD_STATUS_LABEL, LEAD_STATUS_STYLE } from "@/lib/leads";
-import { Card, Empty, Flash, PageHeader, btnGhost, input, one, type SP } from "@/components/ui";
+import { Card, Empty, Flash, PageHeader, btnGhost, input, one, tableWrap, type SP } from "@/components/ui";
 import { LeadForm } from "@/components/lead-form";
 
 type L = {
@@ -88,25 +88,25 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: SP
       </form>
 
       {rows.length === 0 ? <Empty>No enquiries here.</Empty> : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className={tableWrap}>
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr><th className="px-4 py-2">Name</th><th className="px-4 py-2">Interested in</th><th className="px-4 py-2">Status</th><th className="px-4 py-2">Follow up</th><th className="px-4 py-2">Handled by</th><th className="px-4 py-2">Added</th></tr>
+            <thead className="border-b border-slate-200 bg-cream text-left text-slate-500">
+              <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Interested in</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Follow up</th><th className="px-4 py-3">Handled by</th><th className="px-4 py-3">Added</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => {
                 const overdue = r.follow_up_on && r.follow_up_on <= today && r.status !== "enrolled" && r.status !== "lost";
                 return (
                   <tr key={r.id} className="align-top hover:bg-slate-50">
-                    <td className="px-4 py-2">
+                    <td className="px-4 py-3">
                       <Link href={`/enquiries/${r.id}`} className="font-medium text-indigo-700">{r.name}</Link>
                       <div className="text-xs text-slate-400">{r.phone ?? ""}{r.last_note && <span className="block max-w-xs truncate text-slate-500">“{r.last_note}”</span>}</div>
                     </td>
-                    <td className="px-4 py-2">{r.instruments ?? "—"}<div className="text-xs text-slate-400">{LEAD_SOURCE_LABEL[r.source]}</div></td>
-                    <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${LEAD_STATUS_STYLE[r.status]}`}>{LEAD_STATUS_LABEL[r.status]}</span></td>
+                    <td className="px-4 py-3">{r.instruments ?? "—"}<div className="text-xs text-slate-400">{LEAD_SOURCE_LABEL[r.source]}</div></td>
+                    <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${LEAD_STATUS_STYLE[r.status]}`}>{LEAD_STATUS_LABEL[r.status]}</span></td>
                     <td className={`px-4 py-2 ${overdue ? "font-medium text-red-700" : "text-slate-600"}`}>{r.follow_up_on ? (r.follow_up_on === today ? "Today" : fmtDate(r.follow_up_on)) : "—"}</td>
-                    <td className="px-4 py-2 text-slate-600">{r.owner ?? "—"}</td>
-                    <td className="px-4 py-2 text-slate-600">{fmtDate(r.created_at)}<div className="text-xs text-slate-400">by {r.added_by ?? "—"}</div></td>
+                    <td className="px-4 py-3 text-slate-600">{r.owner ?? "—"}</td>
+                    <td className="px-4 py-3 text-slate-600">{fmtDate(r.created_at)}<div className="text-xs text-slate-400">by {r.added_by ?? "—"}</div></td>
                   </tr>
                 );
               })}

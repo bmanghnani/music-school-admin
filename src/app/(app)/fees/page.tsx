@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { addMonths, fmtMonth, isMonth, todayIST } from "@/lib/dates";
 import { feesForMonth, rupees } from "@/lib/fees";
 import { recordPayment } from "@/app/actions";
-import { Empty, Flash, PageHeader, btnGhost, input, one, type SP } from "@/components/ui";
+import { Empty, Flash, PageHeader, btnGhost, input, one, tableWrap, type SP } from "@/components/ui";
 
 export default async function FeesPage({ searchParams }: { searchParams: SP }) {
   await requireUser();
@@ -54,22 +54,22 @@ export default async function FeesPage({ searchParams }: { searchParams: SP }) {
       </div>
 
       {rows.length === 0 ? <Empty>{view === "pending" ? "Nothing pending for this month 🎉" : "No students here."}</Empty> : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className={tableWrap}>
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr><th className="px-4 py-2">Student</th><th className="px-4 py-2 text-right">Fee</th><th className="px-4 py-2 text-right">Paid</th><th className="px-4 py-2 text-right">Balance</th><th className="px-4 py-2">Record payment (amount · mode · payment date · ref)</th></tr>
+            <thead className="border-b border-slate-200 bg-cream text-left text-slate-500">
+              <tr><th className="px-4 py-3">Student</th><th className="px-4 py-3 text-right">Fee</th><th className="px-4 py-3 text-right">Paid</th><th className="px-4 py-3 text-right">Balance</th><th className="px-4 py-3">Record payment (amount · mode · payment date · ref)</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
                 <tr key={r.id} className="align-top">
-                  <td className="px-4 py-2">
+                  <td className="px-4 py-3">
                     <Link href={`/students/${r.id}`} className="font-medium text-indigo-700">{r.name}</Link>
                     <div className="text-xs text-slate-400">{r.instruments ?? "no weekly class"}{r.slots > 1 && ` · ${r.slots} slots/week`}{r.phone && ` · ${r.phone}`}</div>
                   </td>
-                  <td className="px-4 py-2 text-right">{rupees(r.due)}<div className="text-xs text-slate-400">{r.basis}</div></td>
-                  <td className="px-4 py-2 text-right">{r.paid ? rupees(r.paid) : "—"}</td>
+                  <td className="px-4 py-3 text-right">{rupees(r.due)}<div className="text-xs text-slate-400">{r.basis}</div></td>
+                  <td className="px-4 py-3 text-right">{r.paid ? rupees(r.paid) : "—"}</td>
                   <td className={`px-4 py-2 text-right font-semibold ${r.balance ? "text-red-700" : "text-emerald-700"}`}>{r.balance ? rupees(r.balance) : "Paid"}</td>
-                  <td className="px-4 py-2">
+                  <td className="px-4 py-3">
                     <form action={recordPayment} className="flex flex-wrap items-center gap-1">
                       <input type="hidden" name="student_id" value={r.id} />
                       <input type="hidden" name="month" value={month} />
@@ -96,7 +96,7 @@ export default async function FeesPage({ searchParams }: { searchParams: SP }) {
 
 function Stat({ label, value, cls = "" }: { label: string; value: string; cls?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="text-xs text-slate-500">{label}</div>
       <div className={`text-2xl font-semibold ${cls}`}>{value}</div>
     </div>

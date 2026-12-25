@@ -113,7 +113,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
           ["Student absent", counts.student_absent, "text-amber-700"],
           ["Cancelled", counts.cancelled, "text-red-700"],
         ].map(([label, n, cls]) => (
-          <div key={label as string} className="rounded-xl border border-slate-200 bg-white p-3">
+          <div key={label as string} className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="text-xs text-slate-500">{label}</div>
             <div className={`text-2xl font-semibold ${cls}`}>{n}</div>
           </div>
@@ -166,7 +166,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
           {[...groups.entries()].map(([time, list]) => (
             <div key={time}>
               <div className="mb-1.5 text-sm font-semibold text-slate-500">{fmtTime(time)} <span className="font-normal">· {list.length} class{list.length > 1 ? "es" : ""}</span></div>
-              <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 {list.map((r) => <ClassRow key={r.id} r={r} teachers={teachers} back={here} />)}
               </div>
             </div>
